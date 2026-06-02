@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dónde comer en el Barrio Histórico — Colonia del Sacramento</title>
+<style>
+  :root{
+    --bg:#fff7ef;
+    --ink:#2b2440;
+    --coral:#ff5a5f;
+    --coral-d:#e63946;
+    --teal:#0fb5ae;
+    --teal-d:#0a8f89;
+    --amber:#ffb703;
+    --grape:#7b2cbf;
+    --line:#ffe0cf;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:
+         radial-gradient(circle at 12% 8%, #ffe3d3 0, transparent 38%),
+         radial-gradient(circle at 88% 4%, #d4f7f5 0, transparent 34%),
+         var(--bg);
+       color:var(--ink);line-height:1.55;}
+  .wrap{max-width:1200px;margin:0 auto;padding:26px 14px 60px;}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:6px 0 8px;}
+  .toolbar input{flex:1;min-width:200px;padding:11px 14px;border:2px solid var(--line);
+       border-radius:12px;font-size:.95rem;background:#fff;outline:none;transition:.15s;}
+  .toolbar input:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,90,95,.15);}
+  .chip{border:2px solid var(--teal);background:#fff;color:var(--teal-d);border-radius:22px;
+       padding:8px 16px;font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:.15s;}
+  .chip:hover{transform:translateY(-1px);}
+  .chip.active{background:var(--teal);color:#fff;box-shadow:0 3px 10px rgba(15,181,174,.35);}
+
+  .notice{background:#fff3d6;border:1px solid var(--amber);border-left:5px solid var(--amber);
+       color:#7a5a00;font-size:.85rem;padding:10px 14px;border-radius:10px;margin:4px 0 6px;}
+  .cat-title{display:inline-block;color:#fff;font-weight:800;padding:9px 18px;border-radius:12px;
+       margin:30px 0 14px;font-size:1.05rem;letter-spacing:.3px;
+       box-shadow:0 4px 14px rgba(0,0,0,.12);}
+  .cat-trip{background:linear-gradient(120deg,var(--coral),var(--amber));}
+  .cat-local{background:linear-gradient(120deg,var(--grape),var(--teal));}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(335px,1fr));gap:18px;}
+  .card{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;
+       box-shadow:0 4px 18px rgba(120,60,40,.10);transition:.18s;border:1px solid #fff;}
+  .card:hover{box-shadow:0 10px 28px rgba(255,90,95,.22);transform:translateY(-3px);}
+  .map{height:185px;width:100%;background:#dff0f0;}
+  .body{padding:15px 17px 17px;display:flex;flex-direction:column;gap:9px;flex:1;}
+  .row1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+  .name{font-weight:800;font-size:1.12rem;color:var(--ink);}
+  .rate{font-size:.9rem;font-weight:700;color:#fff;background:var(--amber);
+       padding:2px 9px;border-radius:20px;white-space:nowrap;}
+  .desc{font-size:.9rem;color:#4a4360;}
+  .meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:1px;}
+  .tag{font-size:.78rem;font-weight:700;padding:4px 11px;border-radius:9px;}
+  .tag.price{background:#d4f7f5;color:var(--teal-d);}
+  .tag.dist{background:#ffe0cf;color:var(--coral-d);}
+  .days{font-size:.84rem;color:#6a6280;border-top:1px dashed var(--line);padding-top:9px;}
+  .days b{color:var(--grape);}
+  .gmaps{margin-top:auto;display:inline-block;text-align:center;text-decoration:none;
+       background:linear-gradient(120deg,var(--coral),var(--coral-d));color:#fff;
+       font-size:.86rem;font-weight:800;padding:10px;border-radius:11px;transition:.15s;
+       box-shadow:0 4px 12px rgba(230,57,70,.3);}
+  .gmaps:hover{filter:brightness(1.07);transform:translateY(-1px);}
+
+  footer{font-size:.8rem;color:#8a7f9a;max-width:1200px;margin:0 auto;padding:26px 14px 40px;}
+
+  /* Pin CSS (sin imágenes externas) */
+  .pin{width:18px;height:18px;background:var(--coral-d);border:2px solid #fff;
+       border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+       box-shadow:0 1px 4px rgba(0,0,0,.45);position:relative;}
+  .pin::after{content:"";position:absolute;top:5px;left:5px;width:6px;height:6px;
+       background:#fff;border-radius:50%;}
+  .leaflet-container{background:#dff0f0;}
+  .hidden{display:none!important;}
+  @media(max-width:520px){.grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <input id="search" type="text" placeholder="🔎 Buscar por nombre o antojo…">
+    <button class="chip active" data-f="all">Todos</button>
+    <button class="chip" data-f="trip">En TripAdvisor</button>
+    <button class="chip" data-f="local">Normales</button>
+  </div>
+  <div class="notice">💬 Las descripciones son un resumen de los comentarios y reseñas de Google Maps.</div>
+  <div id="content"></div>
+</div>
+
+<footer>
+  Las calificaciones (★) vienen de Google. Mapas © OpenStreetMap. Pagando con tarjeta extranjera suele aplicarse el descuento de IVA (~22%). Horarios y precios pueden variar; mejor confirmar antes de ir. ¡Buen provecho!
+</footer>
+
+<script>
+const PLACES = [{"cat": "Económicos (en TripAdvisor)", "name": "Viejo Barrio", "desc": "Si te gustan las pastas, este es tu lugar: las hacen al momento, frente a la Iglesia Matriz, y las porciones son tan grandes que la milanesa tranquilamente la compartís entre dos. Pedí una mesa bajo los árboles y dejá pasar la tarde.", "price": "USD 12-20", "rating": "4.5", "lat": -34.4712883, "lng": -57.8512731, "dist": "30 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4712883,-57.8512731&query_place_id=ChIJ2Wbf_FwSo5URyf5g0T4brp4", "dias": "Lun a Dom (almuerzo); cena solo Vie-Sáb-Dom"}, {"cat": "Económicos (en TripAdvisor)", "name": "Lentas Maravillas", "desc": "Un café con alma, medio escondido, con un jardincito que da al río. La dueña cocina ella misma y sale a saludar. Caés por un té y terminás quedándote horas con una ensalada enorme o un salmón. Ideal para desconectar.", "price": "USD 12-18", "rating": "4.6", "lat": -34.4711446, "lng": -57.8525549, "dist": "130 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4711446,-57.8525549&query_place_id=ChIJg_4FElwSo5UR7CspKjOoCOI", "dias": "Mié a Dom (solo de día). Cierra Lun y Mar"}, {"cat": "Económicos (en TripAdvisor)", "name": "La Bodeguita", "desc": "El plan perfecto para el atardecer: una pizza rica, una copa de tannat y la terraza mirando el río mientras se pone el sol. Sencillo, barato y con una de las mejores vistas del casco. No falla.", "price": "USD 12-20", "rating": "4.3", "lat": -34.4711864, "lng": -57.8528115, "dist": "160 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4711864,-57.8528115&query_place_id=ChIJS4w5YVwSo5URZ9OCNPP4AJo", "dias": "Mar a Dom (noche; Sáb-Dom también mediodía). Cierra Lun"}, {"cat": "Económicos (en TripAdvisor)", "name": "Bocatti Empanadas & Mercatto", "desc": "Para cuando el hambre aprieta y no querés gastar: empanadas recién salidas de la freidora (también veganas) y un helado artesanal para cerrar. Abierto hasta tarde, perfecto para picar algo al paso.", "price": "USD 5-10", "rating": "4.3", "lat": -34.4715126, "lng": -57.8450839, "dist": "550 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4715126,-57.8450839&query_place_id=ChIJd_nv7vMTo5URZfRc1uO5-FE", "dias": "Todos los días, 12:00 a 00:00"}, {"cat": "Normales", "name": "Bodegón de la 37", "desc": "Una joyita familiar que atienden los propios dueños. La parrillada para dos es una fiesta y el vino es de los más baratos de Colonia. Poca gente lo conoce, no hay carta en inglés... y justamente por eso es tan auténtico.", "price": "USD 12-20", "rating": "4.4", "lat": -34.471173, "lng": -57.852494, "dist": "130 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.471173,-57.852494&query_place_id=ChIJ5bwdoNATo5URrPiAKQXq8YI", "dias": "Todos los días (mediodía y noche)"}, {"cat": "Normales", "name": "Carrito Lo de Marcos", "desc": "Acá es donde comen los coloniences de verdad. Un carrito de toda la vida, famoso por el tortugón y el chivito, con porciones que te dejan lleno por monedas. Pedilo para llevar y comételo mirando el río.", "price": "USD 6-12", "rating": "4.4", "lat": -34.4624933, "lng": -57.8382081, "dist": "1.5 km", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4624933,-57.8382081&query_place_id=ChIJlYQVGGMSo5UR5NhIo9DffjQ", "dias": "Lun a Dom (Mié solo noche). Cierra Mar"}, {"cat": "Normales", "name": "Chivitería La Josefina", "desc": "El chivito es el plato nacional y acá lo bordan, al plato o al pan, con ingredientes bien frescos (hasta tienen versión veggie). Terraza tranquila y un trato cálido que te hace sentir como en casa. Imperdible para probar lo típico.", "price": "USD 10-16", "rating": "4.6", "lat": -34.4725126, "lng": -57.84707, "dist": "400 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4725126,-57.84707&query_place_id=ChIJDYmf7fsTo5UR_8WWt-tzmvQ", "dias": "Mar a Dom (solo de día). Cierra Lun"}, {"cat": "Normales", "name": "Colonia Sandwich Coffee Shop", "desc": "Un café acogedor a un par de cuadras del bullicio turístico. Sándwiches generosos, buen café con leche y una panadería donde su pain au chocolat tiene fanáticos. Perfecto para el desayuno o un almuerzo liviano.", "price": "USD 6-12", "rating": "4.6", "lat": -34.4713318, "lng": -57.851255, "dist": "30 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4713318,-57.851255&query_place_id=ChIJoYh9A10So5UR395VnyeV0o0", "dias": "Todos los días, 8:00 a 20:00"}, {"cat": "Normales", "name": "Rotisería El Abuelo", "desc": "Comida casera de la que reconforta: tartas dulces y saladas, empanadas, alfajores y menús del día, todo recién hecho. La lemon pie se lleva todos los aplausos. Trato de barrio, de esos que ya casi no quedan.", "price": "USD 5-12", "rating": "4.6", "lat": -34.4611093, "lng": -57.8413471, "dist": "1.4 km", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4611093,-57.8413471&query_place_id=ChIJXebAEWISo5URmg0yltN-bxU", "dias": "Mar a Sáb. Cierra Dom y Lun"}, {"cat": "Normales", "name": "Lo de Lili Rotisería", "desc": "Si tu alojamiento tiene cocina (o simplemente querés comer rico sin gastar), acá conseguís comida casera por encargo: guiso, merluza, empanadas. Porciones generosas, precio amable y la dueña es un amor.", "price": "USD 6-12", "rating": "4.8", "lat": -34.4687443, "lng": -57.8464729, "dist": "500 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4687443,-57.8464729&query_place_id=ChIJOaTjpUETo5URqUFvAxVbc-Q", "dias": "Lun a Sáb. Cierra Dom"}, {"cat": "Normales", "name": "Pastas El Gordo", "desc": "La fábrica de pastas frescas que los locales eligen sin dudar. Ravioles, ñoquis y canelones para llevarte y cocinar en casa. Una cena rica y baratísima para un día de lluvia o cuando no querés salir.", "price": "USD 5-10", "rating": "4.6", "lat": -34.4665667, "lng": -57.8426256, "dist": "930 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4665667,-57.8426256&query_place_id=ChIJlWGqp2YSo5URcFD2vx2G0CY", "dias": "Todos los días (Dom solo mañana)"}, {"cat": "Normales", "name": "Knuss Heladería & Café", "desc": "Heladería nueva, moderna y todavía bajo el radar. Varios viajeros juran que su pistacho le compite al de Italia. Si pasás por el casco y hace calor, date el gusto: vas a querer volver.", "price": "USD 4-8", "rating": "4.8", "lat": -34.4704837, "lng": -57.8518344, "dist": "100 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4704837,-57.8518344&query_place_id=ChIJDYyDY9kTo5URPbl_mtgid70", "dias": "Mar a Dom. Cierra Lun"}, {"cat": "Normales", "name": "Helados Papito", "desc": "Helado artesanal hecho con ingredientes de verdad y sabores que sorprenden por lo simples y ricos (la menta granizada y el kiwi son un golazo). Chiquito, honesto y acepta tarjeta. Un mimo dulce mientras paseás.", "price": "USD 4-8", "rating": "4.5", "lat": -34.4704837, "lng": -57.8518344, "dist": "100 m", "maps": "https://www.google.com/maps/search/?api=1&query=-34.4704837,-57.8518344&query_place_id=ChIJr77i5hcTo5URqg1IVgQCPRY", "dias": "Todos los días, 13:00 a 23:30"}];
+const ORIGIN = [-34.4711, -57.8511];
+const isTrip = c => c.indexOf("TripAdvisor") !== -1;
+
+function loadCSS(href){return new Promise(res=>{
+  if(document.querySelector(`link[href="${href}"]`))return res();
+  const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.onload=res;l.onerror=res;document.head.appendChild(l);});}
+function loadScript(src){return new Promise((res,rej)=>{
+  const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(src);document.head.appendChild(s);});}
+async function ensureLeaflet(){
+  if(window.L)return true;
+  const css=['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
+  const js=['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
+  for(const c of css){await loadCSS(c);}
+  for(const j of js){try{await loadScript(j);if(window.L)return true;}catch(e){}}
+  return !!window.L;
+}
+
+function initApp(){
+  const pinIcon = L.divIcon({className:'pin-wrap',html:'<div class="pin"></div>',
+    iconSize:[24,24],iconAnchor:[12,24],popupAnchor:[0,-22]});
+
+  const content=document.getElementById('content');
+  const cardMaps=[];
+
+  function render(filter,q){
+    content.innerHTML='';cardMaps.length=0;
+    const cats=[...new Set(PLACES.map(p=>p.cat))];
+    cats.forEach(cat=>{
+      const inCat=PLACES.filter(p=>p.cat===cat).filter(p=>{
+        if(filter==='trip'&&!isTrip(p.cat))return false;
+        if(filter==='local'&&isTrip(p.cat))return false;
+        if(q){const s=(p.name+' '+p.desc).toLowerCase();if(!s.includes(q))return false;}
+        return true;});
+      if(!inCat.length)return;
+      const h=document.createElement('div');
+      h.className='cat-title '+(isTrip(cat)?'cat-trip':'cat-local');
+      h.textContent=cat;content.appendChild(h);
+      const grid=document.createElement('div');grid.className='grid';content.appendChild(grid);
+      inCat.forEach(p=>{
+        const id='m'+cardMaps.length;
+        const card=document.createElement('div');card.className='card';
+        card.innerHTML=`
+          <div class="map" id="${id}"></div>
+          <div class="body">
+            <div class="row1"><span class="name">${p.name}</span><span class="rate">★ ${p.rating}</span></div>
+            <div class="desc">${p.desc}</div>
+            <div class="meta"><span class="tag price">${p.price}</span><span class="tag dist">📍 ${p.dist}</span></div>
+            <div class="days"><b>Días:</b> ${p.dias}</div>
+            <a class="gmaps" href="${p.maps}" target="_blank" rel="noopener">Ver en Google Maps</a>
+          </div>`;
+        grid.appendChild(card);cardMaps.push({id,p});
+      });
+    });
+    cardMaps.forEach(({id,p})=>{
+      const m=L.map(id,{zoomControl:false,scrollWheelZoom:false,dragging:false,
+        doubleClickZoom:false,boxZoom:false,keyboard:false,tap:false}).setView([p.lat,p.lng],16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(m);
+      L.marker([p.lat,p.lng],{icon:pinIcon}).addTo(m);
+      L.circleMarker(ORIGIN,{radius:6,color:'#0a8f89',fillColor:'#0fb5ae',fillOpacity:1,weight:2})
+        .addTo(m).bindTooltip("Barrio Histórico");
+      m.on('click',()=>window.open(p.maps,'_blank'));
+    });
+  }
+
+  let curFilter='all',curQ='';
+  render(curFilter,curQ);
+  document.querySelectorAll('.chip').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');curFilter=b.dataset.f;render(curFilter,curQ);});});
+  document.getElementById('search').addEventListener('input',e=>{
+    curQ=e.target.value.toLowerCase().trim();render(curFilter,curQ);});
+}
+
+function renderNoMaps(){
+  const content=document.getElementById('content');content.innerHTML='';
+  const cats=[...new Set(PLACES.map(p=>p.cat))];
+  cats.forEach(cat=>{
+    const inCat=PLACES.filter(p=>p.cat===cat);
+    const h=document.createElement('div');h.className='cat-title '+(isTrip(cat)?'cat-trip':'cat-local');
+    h.textContent=cat;content.appendChild(h);
+    const grid=document.createElement('div');grid.className='grid';content.appendChild(grid);
+    inCat.forEach(p=>{
+      const card=document.createElement('div');card.className='card';
+      card.innerHTML=`
+        <div class="body">
+          <div class="row1"><span class="name">${p.name}</span><span class="rate">★ ${p.rating}</span></div>
+          <div class="desc">${p.desc}</div>
+          <div class="meta"><span class="tag price">${p.price}</span><span class="tag dist">📍 ${p.dist}</span></div>
+          <div class="days"><b>Días:</b> ${p.dias}</div>
+          <a class="gmaps" href="${p.maps}" target="_blank" rel="noopener">Ver en Google Maps</a>
+        </div>`;
+      grid.appendChild(card);});
+  });
+}
+
+(function(){
+  ensureLeaflet().then(ok=>{ ok ? initApp() : renderNoMaps(); });
+})();
+</script>
+</body>
+</html>
